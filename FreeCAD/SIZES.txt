@@ -21,3 +21,4 @@ arrondi top : 1mm
 
 sword height: 24.7 + 60 diag
 swrd width: 60
+thickness : 24 + le gap???
