@@ -9,11 +9,8 @@ const char password[] = "Passworld"; // minimum de 8 char
 
 int status = WL_IDLE_STATUS;
 WiFiUDP Udp;
-const IPAddress IP_ordinateur(192, 168, 4, 2); // adresse de l'ordi
+const IPAddress IP_ordinateur(192, 168, 4, 3); // adresse de l'ordi
 const int localPort = 8000; // port écouté
-
-char packetBuffer[255]; //buffer to hold incoming packet
-char  ReplyBuffer[] = "acknowledged";       // a string to send back
 
 // Pour le MPU6500 --------------------
 const int MPU_addr=0x68;  // I2C address of the MPU-6050
@@ -26,6 +23,7 @@ void setup()
 {
   connect_WiFi();
   setup_MPU6500();
+  delay(10000);
 }
 
 void loop() 
@@ -37,18 +35,11 @@ void loop()
 
 void connect_WiFi() // Initialize le Wifi
 {
-  while (status != WL_CONNECTED) {
+  Serial.begin(115200);  // Initialize serial communication
+  while (!Serial);       // Do nothing if no serial port is opened
 
-    Serial.print("Attempting to connect to SSID: ");
-
-    Serial.println(hotspotName);
-
-    // Connect to WPA/WPA2 network. Change this line if using open or WEP network:
-    status = WiFi.begin(hotspotName, password);
-
-    // wait 10 seconds for connection:
-    delay(10000);
-  }
+  // Connect to WPA/WPA2 network. Change this line if using open or WEP network:
+  status = WiFi.begin(hotspotName, password);  
   Udp.begin(localPort);
 }
 
