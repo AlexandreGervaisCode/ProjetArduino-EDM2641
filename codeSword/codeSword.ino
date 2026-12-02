@@ -1,15 +1,16 @@
 #include<WiFi.h>
 #include<WiFiUdp.h> // Réseau UDP
-#include<OSCMessage.h> // Protocole OSC
+#include<OSCMessage.h> // Protoco le OSC
 #include<Wire.h> // Pour le MPU6500
 
 // Pour le Wifi --------------------
 const char hotspotName[] = "SWORD";
-const char password[] = "password"; // minimum de 8 char
+const char password[] = "Passworld"; // minimum de 8 char
 
+int status = WL_IDLE_STATUS;
 WiFiUDP Udp;
-const IPAddress IP_ordinateur(192, 168, 4, 2); // adresse de l'ordi
-const int outPort = 8000; // port écouté
+const IPAddress IP_ordinateur(192, 168, 4, 3); // adresse de l'ordi
+const int localPort = 8000; // port écouté
 
 // Pour le MPU6500 --------------------
 const int MPU_addr=0x68;  // I2C address of the MPU-6050
@@ -17,10 +18,12 @@ const int MPU_addr=0x68;  // I2C address of the MPU-6050
 int16_t AcX,AcY,AcZ,/*GyX,GyY,*/GyZ; // acceleration X, Y et Z et Gyro X, Y, Z
 int16_t prevAcX,prevAcY,prevAcZ,prevGyZ;
 int16_t idleCalibration = 500;
+
 void setup() 
 {
-  setup_WiFi();
+  connect_WiFi();
   setup_MPU6500();
+  delay(10000);
 }
 
 void loop() 
@@ -30,10 +33,14 @@ void loop()
   delay(50);
 }
 
-void setup_WiFi() // Initialize le Wifi
+void connect_WiFi() // Initialize le Wifi
 {
-  WiFi.softAP(hotspotName, password); // Création du hotspot
-  Udp.begin(outPort); // Start UDP
+  Serial.begin(115200);  // Initialize serial communication
+  while (!Serial);       // Do nothing if no serial port is opened
+
+  // Connect to WPA/WPA2 network. Change this line if using open or WEP network:
+  status = WiFi.begin(hotspotName, password);  
+  Udp.begin(localPort);
 }
 
 void setup_MPU6500() // Initialize le MPU6500
@@ -69,7 +76,7 @@ void sendData() // Envoie les données en OSC
     OSCMessage msgAccelX("/accelX");
     msgAccelX.add(AcX); // Message "/accelX <int>"
 
-    Udp.beginPacket(IP_ordinateur, outPort);
+    Udp.beginPacket(IP_ordinateur, localPort);
     msgAccelX.send(Udp);
     Udp.endPacket();
     msgAccelX.empty(); // On vide l'espace en mémoire
@@ -82,7 +89,7 @@ void sendData() // Envoie les données en OSC
     OSCMessage msgAccelY("/accelY");
     msgAccelY.add(AcY); // Message "/accelY <int>"
 
-    Udp.beginPacket(IP_ordinateur, outPort);
+    Udp.beginPacket(IP_ordinateur, localPort);
     msgAccelY.send(Udp);
     Udp.endPacket();
     msgAccelY.empty(); // On vide l'espace en mémoire
@@ -95,7 +102,7 @@ void sendData() // Envoie les données en OSC
     OSCMessage msgAccelZ("/accelZ");
     msgAccelZ.add(AcZ); // Message "/accelZ <int>"
 
-    Udp.beginPacket(IP_ordinateur, outPort);
+    Udp.beginPacket(IP_ordinateur, localPort);
     msgAccelZ.send(Udp);
     Udp.endPacket();
     msgAccelZ.empty(); // On vide l'espace en mémoire
@@ -106,7 +113,7 @@ void sendData() // Envoie les données en OSC
   /*OSCMessage msgGyroX("/gyroX");
   msgGyroX.add(GyX); // Message "/gyroX <int>"
 
-  Udp.beginPacket(IP_ordinateur, outPort);
+  Udp.beginPacket(IP_ordinateur, localPort);
   msgGyroX.send(Udp);
   Udp.endPacket();
   msgGyroX.empty(); // On vide l'espace en mémoire
@@ -115,7 +122,7 @@ void sendData() // Envoie les données en OSC
   OSCMessage msgGyroY("/gyroY");
   msgGyroY.add(GyY); // Message "/gyroY <int>"
 
-  Udp.beginPacket(IP_ordinateur, outPort);
+  Udp.beginPacket(IP_ordinateur, localPort);
   msgGyroY.send(Udp);
   Udp.endPacket();
   msgGyroY.empty();*/ // On vide l'espace en mémoire
@@ -126,7 +133,7 @@ void sendData() // Envoie les données en OSC
     OSCMessage msgGyroZ("/gyroZ");
     msgGyroZ.add(GyZ); // Message "/gyroZ <int>"
 
-    Udp.beginPacket(IP_ordinateur, outPort);
+    Udp.beginPacket(IP_ordinateur, localPort);
     msgGyroZ.send(Udp);
     Udp.endPacket();
     msgGyroZ.empty(); // On vide l'espace en mémoire
