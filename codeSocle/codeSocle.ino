@@ -22,8 +22,10 @@ MFRC522DriverSPI driver{ss_pin}; // Create SPI driver
 // MFRC522DriverI2C driver{};     // Create I2C driver
 MFRC522 mfrc522{driver};         // Create MFRC522 instance
 
-const int pinLED = 12;
+const int pinLED = 2;
 bool ledState = 0;
+bool isLightOn = true;
+int cardScanAmount = 0;
 
 void setup() 
 {
@@ -34,8 +36,9 @@ void setup()
 void loop() 
 {
   grab_card_data();
-  // sendData();
-  delay(50);
+  sendData();
+  Serial.println(isLightOn);
+  delay(30);
 }
 
 void setup_WiFi() // Initialize le Wifi
@@ -65,7 +68,7 @@ void grab_card_data() // Collecte les données du MFC522
 
 	// Select one of the cards.
 	if (!mfrc522.PICC_ReadCardSerial()) {
-		return;
+    return;
 	}
 
   Serial.print("Card UID: ");
@@ -85,4 +88,26 @@ void grab_card_data() // Collecte les données du MFC522
     uidString += String(mfrc522.uid.uidByte[i], HEX);
   }
   Serial.println(uidString);
+  cardScanAmount += 1;
+  if (cardScanAmount % 2 == 0)
+  {
+    isLightOn = true;
+  } else if (cardScanAmount % 2 == 1)
+  {
+    isLightOn = false;
+  }
+  sendData();
+  delay(1000);
+}
+
+void sendData()
+{
+  // Card Scan --------------------
+  OSCMessage msgCard("/cardScan");
+  msgCard.add(isLightOn); // Message "/msgCard <bool>"
+
+  Udp.beginPacket(IP_ordinateur, outPort);
+  msgCard.send(Udp);
+  Udp.endPacket();
+  msgCard.empty(); // On vide l'espace en mémoire
 }

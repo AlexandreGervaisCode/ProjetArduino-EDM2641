@@ -19,6 +19,9 @@ int16_t AcX,AcY,AcZ,/*GyX,GyY,*/GyZ; // acceleration X, Y et Z et Gyro X, Y, Z
 int16_t prevAcX,prevAcY,prevAcZ,prevGyZ;
 int16_t idleCalibration = 500;
 
+// LED state
+bool ledState = false;
+
 void setup() 
 {
   connect_WiFi();
@@ -139,4 +142,22 @@ void sendData() // Envoie les données en OSC
     msgGyroZ.empty(); // On vide l'espace en mémoire
     prevGyZ = GyZ;
   }
+
+  OSCMessage msgIN;
+  int size;
+	if((size = Udp.parsePacket())>0){
+		while(size--)
+			msgIN.fill(Udp.read());
+    if(!msgIN.hasError()){
+			msgIN.dispatch("/cardScan", ledControl);
+		}
+  }
+}
+
+void ledControl(OSCMessage &msg)
+{
+  if (msg.isBoolean(0)){
+		ledState = msg.getBoolean(0);
+	}
+  Serial.println(msg.getBoolean(0));
 }
