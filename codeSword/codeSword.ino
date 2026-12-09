@@ -2,6 +2,7 @@
 #include<WiFiUdp.h> // Réseau UDP
 #include<OSCMessage.h> // Protoco le OSC
 #include<Wire.h> // Pour le MPU6500
+#include <Adafruit_NeoPixel.h> // Pour les LEDs
 
 // Pour le Wifi --------------------
 const char hotspotName[] = "SWORD";
@@ -21,17 +22,36 @@ int16_t idleCalibration = 500;
 
 // LED state
 bool ledState = false;
+float lightIntensity = 0;
+float mouvementAverage = 0;
+int AcX_lightAverage = 0;
+int AcY_lightAverage = 0;
+int AcZ_lightAverage = 0;
+
+// LEDs
+int nbOfLeds = 10;
+int pinLeds = 5;
+
+Adafruit_NeoPixel stripLED(nbOfLeds, pinLeds, NEO_GRB + NEO_KHZ800);
+
+// Scene control
+int currentScene;
+int prevScene;
+int sceneStep = 0;
 
 void setup() 
 {
   connect_WiFi();
   setup_MPU6500();
+  setup_leds();
   delay(10000);
 }
 
 void loop() 
 {
   grab_MPU6500_data();
+  ledControl();
+  sceneTimer();
   sendData();
   delay(50);
 }
@@ -54,6 +74,8 @@ void setup_MPU6500() // Initialize le MPU6500
   Wire.write(0);     // set to zero (wakes up the MPU-6050)
   Wire.endTransmission(true);
   prevAcX,prevAcY,prevAcZ,prevGyZ = 0;
+  currentScene = random(0,3);
+  prevScene = currentScene;
 }
 
 void grab_MPU6500_data() // Collecte les valeurs MPU6500
@@ -143,6 +165,27 @@ void sendData() // Envoie les données en OSC
     prevGyZ = GyZ;
   }
 
+  // OSC ledState --------------------
+  OSCMessage msgLed("/ledState");
+  msgLed.add(ledState); // Message "/ledState <bool>"
+
+  Udp.beginPacket(IP_ordinateur, localPort);
+  msgLed.send(Udp);
+  Udp.endPacket();
+  msgLed.empty(); // On vide l'espace en mémoire
+
+  lightCheck(); // Map l'accel à la puissance de la lumière.
+
+  // OSC currentScene --------------------
+  OSCMessage msgScene("/sceneID");
+  msgScene.add(currentScene); // Message "/sceneID <int>"
+
+  Udp.beginPacket(IP_ordinateur, localPort);
+  msgScene.send(Udp);
+  Udp.endPacket();
+  msgScene.empty(); // On vide l'espace en mémoire
+
+  Serial.println(AcX);
   OSCMessage msgIN;
   int size;
 	if((size = Udp.parsePacket())>0){
@@ -160,4 +203,61 @@ void ledControl(OSCMessage &msg)
 		ledState = msg.getBoolean(0);
 	}
   Serial.println(msg.getBoolean(0));
+}
+
+void lightCheck()
+{
+  if (ledState) {
+    // Collecte les données X Y Z
+    AcX_lightAverage = AcX;
+    AcY_lightAverage = AcY;
+    AcZ_lightAverage = AcZ;
+    
+    // Met les données en positif
+    if (AcX_lightAverage < 0) {AcX_lightAverage*=-1;}
+    if (AcY_lightAverage < 0) {AcY_lightAverage*=-1;}
+    if (AcZ_lightAverage < 0) {AcZ_lightAverage*=-1;}
+
+    mouvementAverage = (AcX_lightAverage + AcY_lightAverage + AcZ_lightAverage) / 3;
+    lightIntensity = map(mouvementAverage, 0, 32768, 1, 12);
+  } else {
+    lightIntensity = 0;
+  }
+}
+
+void setup_leds()
+{
+  stripLED.begin();
+  stripLED.clear();
+}
+
+void ledControl()
+{
+  if (ledState) {
+    for (int i = 0; i < nbOfLeds; i++) {
+      if (currentScene == 0) { // Affiche rouge
+        stripLED.setPixelColor(i,lightIntensity,0,0);
+      } else if (currentScene == 1) { // Affiche vert
+        stripLED.setPixelColor(i,0,lightIntensity,0);
+      } else if (currentScene == 2) { // Affiche Bleu
+        stripLED.setPixelColor(i,0,0,lightIntensity);
+      }
+    }
+    stripLED.show();
+  }
+}
+
+// Change la scene touch à chaque 1m30
+void sceneTimer()
+{
+  sceneStep += 1;
+  if (sceneStep >= 1800)
+  {
+    while(prevScene == currentScene)
+    {
+      currentScene = random(0,3);
+    }
+    sceneStep = 0;
+    prevScene = currentScene;
+  }
 }
