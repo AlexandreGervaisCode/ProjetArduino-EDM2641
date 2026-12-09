@@ -243,6 +243,10 @@ void ledControl()
         stripLED.setPixelColor(i,0,0,lightIntensity);
       }
     }
+  } else {
+    for (int i = 0; i < nbOfLeds; i++) {
+      stripLED.setPixelColor(i,0,0,0);
+    }
   }
   stripLED.show();
 }
@@ -251,7 +255,7 @@ void ledControl()
 void sceneTimer()
 {
   sceneStep += 1;
-  if (sceneStep >= 1800)
+  if (sceneStep >= 200)
   {
     while(prevScene == currentScene)
     {
