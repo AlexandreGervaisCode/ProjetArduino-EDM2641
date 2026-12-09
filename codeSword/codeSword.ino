@@ -243,8 +243,8 @@ void ledControl()
         stripLED.setPixelColor(i,0,0,lightIntensity);
       }
     }
-    stripLED.show();
   }
+  stripLED.show();
 }
 
 // Change la scene touch à chaque 1m30
