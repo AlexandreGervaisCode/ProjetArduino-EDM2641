@@ -255,7 +255,7 @@ void ledControl()
 void sceneTimer()
 {
   sceneStep += 1;
-  if (sceneStep >= 200)
+  if (sceneStep >= 600)
   {
     while(prevScene == currentScene)
     {
