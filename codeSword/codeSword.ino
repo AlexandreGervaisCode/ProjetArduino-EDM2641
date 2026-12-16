@@ -219,7 +219,7 @@ void lightCheck()
     if (AcZ_lightAverage < 0) {AcZ_lightAverage*=-1;}
 
     mouvementAverage = (AcX_lightAverage + AcY_lightAverage + AcZ_lightAverage) / 3;
-    lightIntensity = map(mouvementAverage, 0, 32768, 1, 20);
+    lightIntensity = map(mouvementAverage, 0, 32768, 1, 12);
   } else {
     lightIntensity = 0;
   }
